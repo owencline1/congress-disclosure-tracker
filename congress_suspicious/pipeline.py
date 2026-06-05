@@ -15,6 +15,7 @@ from .schema import Trade
 from .scorer import MemberScore, ScoreConfig, rank_members, score_member
 from .sectors import MarketData
 from .sources import FMPSource, group_by_member
+from .store import TradeStore
 
 
 @dataclass
@@ -23,10 +24,17 @@ class Pipeline:
     source: FMPSource
     market: MarketData
     committees: CommitteeIndex
+    store: Optional[TradeStore] = None
     _trades: Optional[list] = None
 
     @classmethod
-    def build(cls, config: Optional[ScoreConfig] = None, *, paid: bool = False) -> "Pipeline":
+    def build(
+        cls,
+        config: Optional[ScoreConfig] = None,
+        *,
+        paid: bool = False,
+        accumulate: bool = True,
+    ) -> "Pipeline":
         load_dotenv()
         cfg = config or ScoreConfig(
             earnings_window_days=int(os.environ.get("EARNINGS_WINDOW_DAYS", 14)),
@@ -38,11 +46,31 @@ class Pipeline:
             source=FMPSource(paid=paid),
             market=MarketData(),
             committees=CommitteeIndex().load(),
+            store=TradeStore() if accumulate else None,
         )
+
+    def refresh(self) -> dict:
+        """Pull the live latest-disclosure window and merge it into the store.
+        This is what a scheduled job (e.g. daily Hermes cron) should call to
+        grow the dataset over time. Returns how many trades were newly added.
+        """
+        if self.store is None:
+            raise RuntimeError("Pipeline built with accumulate=False; no store.")
+        live = self.source.fetch_all()
+        added = self.store.merge(live)
+        self.store.save()
+        self.market.warm(t.ticker for t in live if t.ticker)
+        self._trades = None  # force re-read on next access
+        return {"added": added, **self.store.stats()}
 
     def trades(self) -> list:
         if self._trades is None:
-            self._trades = self.source.fetch_all()
+            if self.store is not None:
+                if len(self.store) == 0:
+                    self.refresh()  # seed an empty store on first use
+                self._trades = self.store.all_trades()
+            else:
+                self._trades = self.source.fetch_all()
             # warm market-data cache once for every ticker we'll touch
             self.market.warm(t.ticker for t in self._trades if t.ticker)
         return self._trades

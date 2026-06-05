@@ -18,4 +18,4 @@ jobs:
       # Only the offline scoring core is tested in CI — the live FMP/yfinance
       # paths need network + an API key and are intentionally excluded.
       - name: Run offline tests
-        run: python -m pytest tests/test_scorer.py -q
+        run: python -m pytest tests/test_scorer.py tests/test_schema.py tests/test_store.py -q

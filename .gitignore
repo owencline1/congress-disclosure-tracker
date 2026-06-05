@@ -1,4 +1,5 @@
 .env
 data/cache/
+data/store/
 __pycache__/
 *.pyc

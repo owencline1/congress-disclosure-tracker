@@ -79,6 +79,17 @@ def cmd_late(args) -> None:
               f"{str(r['max_lag_days'] or '-'):>7}")
 
 
+def cmd_update(args) -> None:
+    from .pipeline import Pipeline
+    p = Pipeline.build(accumulate=True)
+    before = len(p.store)
+    result = p.refresh()
+    print(f"Pulled latest disclosures; added {result['added']} new "
+          f"(store: {before} -> {result['total_trades']} trades, "
+          f"{result['distinct_members']} members, "
+          f"{result['earliest']} -> {result['latest']}).")
+
+
 def cmd_members(args) -> None:
     from .sources import group_by_member
     p = _pipeline()
@@ -115,6 +126,8 @@ def main(argv=None) -> int:
     la.set_defaults(func=cmd_late)
 
     sub.add_parser("members", help="list members in the data window").set_defaults(func=cmd_members)
+
+    sub.add_parser("update", help="pull latest disclosures into the growing store").set_defaults(func=cmd_update)
 
     args = parser.parse_args(argv)
     sys.stderr.write(_NOTE)

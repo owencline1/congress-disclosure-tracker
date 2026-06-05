@@ -100,6 +100,14 @@ def rank_late_filings(limit: int = 20) -> dict:
 
 
 @mcp.tool()
+def update_store() -> dict:
+    """Pull the latest disclosure window and merge it into the growing local
+    store, so the dataset accumulates over time (free-tier workaround). Best run
+    on a schedule. Returns count added + store stats."""
+    return {"_disclaimer": _DISCLAIMER, **_p().refresh()}
+
+
+@mcp.tool()
 def list_active_traders() -> dict:
     """Show every member in the current data window and their trade count."""
     from .sources import group_by_member

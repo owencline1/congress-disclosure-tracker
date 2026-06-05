@@ -45,7 +45,25 @@ py -3.14 -m congress_suspicious.cli rank             # rank by suspicious %
 py -3.14 -m congress_suspicious.cli score "Gottheimer"
 py -3.14 -m congress_suspicious.cli trades "Gottheimer"   # the actual flagged trades
 py -3.14 -m congress_suspicious.cli late             # STOCK Act late filings (objective)
+py -3.14 -m congress_suspicious.cli update           # pull latest into the growing store
 ```
+
+### Growing the dataset over time (free)
+
+The free tier only shows the ~100 most-recent disclosures per chamber *right
+now*. `update` merges each pull into a local, de-duplicated store
+(`data/store/trades.json`, git-ignored), so the dataset **accumulates going
+forward** — run it on a schedule and the history grows for $0:
+
+```bash
+# e.g. a daily cron / Hermes job:
+py -3.14 -m congress_suspicious.cli update
+```
+
+All scoring commands read from the store once it exists. Caveats: it only
+captures data from when you *start* running it (no backfill), and because FMP
+provides no per-trade ID, dedup is by content — two truly-identical disclosure
+lines in the same filing collapse to one (rare).
 
 ### MCP server
 
@@ -56,7 +74,7 @@ py -3.14 -m congress_suspicious.server
 ```
 
 Tools: `rank_suspicious`, `score_member`, `member_flagged_trades`,
-`rank_late_filings`, `list_active_traders`.
+`rank_late_filings`, `update_store`, `list_active_traders`.
 
 ## Data source & its limits
 
@@ -80,6 +98,7 @@ congress_suspicious/
   committees.py   member -> committees -> sectors  (documented, tight mapping)
   sources.py      FMP trade-data adapter (free-tier aware)
   sectors.py      ticker -> sector + earnings dates (yfinance, cached)
+  store.py        accumulating, de-duplicated trade store (grows over time)
   pipeline.py     wires providers into the scorer
   server.py       MCP tools
   cli.py          command-line entry point

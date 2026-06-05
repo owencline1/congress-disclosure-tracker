@@ -126,6 +126,67 @@ def from_senate_watcher(row: dict) -> Trade:
     )
 
 
+def dedup_key(t: "Trade") -> str:
+    """Stable identity for a trade across repeated pulls, so the accumulation
+    store never double-counts a disclosure it has already seen.
+
+    Includes disclosure_date: it's fixed per filing (so it's stable across
+    pulls of the same trade) but differs between two separately-filed trades
+    that otherwise share ticker/date/type/amount — which keeps us from
+    wrongly collapsing genuinely distinct trades. FMP gives no per-trade ID,
+    so two identical lines within the SAME filing still collapse (rare, and
+    truly indistinguishable in the data).
+    """
+    td = t.transaction_date.isoformat() if t.transaction_date else ""
+    dd = t.disclosure_date.isoformat() if t.disclosure_date else ""
+    return "|".join([
+        (t.member or "").strip().lower(),
+        t.chamber,
+        (t.ticker or "").strip().upper(),
+        (t.asset_description or "").strip().lower(),
+        td,
+        dd,
+        (t.tx_type or "").strip().lower(),
+        (t.amount or "").strip(),
+        (t.owner or "").strip().lower(),
+    ])
+
+
+def to_record(t: "Trade") -> dict:
+    """Trade -> plain JSON-safe dict (dates as ISO strings; flags omitted —
+    they're recomputed at score time)."""
+    return {
+        "member": t.member,
+        "chamber": t.chamber,
+        "ticker": t.ticker,
+        "asset_description": t.asset_description,
+        "tx_type": t.tx_type,
+        "amount": t.amount,
+        "transaction_date": t.transaction_date.isoformat() if t.transaction_date else None,
+        "disclosure_date": t.disclosure_date.isoformat() if t.disclosure_date else None,
+        "owner": t.owner,
+        "asset_type": t.asset_type,
+        "ptr_link": t.ptr_link,
+    }
+
+
+def from_record(d: dict) -> Trade:
+    """Inverse of to_record()."""
+    return Trade(
+        member=d["member"],
+        chamber=d["chamber"],
+        ticker=d.get("ticker"),
+        asset_description=d.get("asset_description", ""),
+        tx_type=d.get("tx_type", ""),
+        amount=d.get("amount"),
+        transaction_date=parse_date(d.get("transaction_date")),
+        disclosure_date=parse_date(d.get("disclosure_date")),
+        owner=d.get("owner"),
+        asset_type=d.get("asset_type"),
+        ptr_link=d.get("ptr_link"),
+    )
+
+
 def from_fmp(row: dict, chamber: str) -> Trade:
     """Adapt an FMP stable/senate-latest or stable/house-latest row into a Trade.
 
