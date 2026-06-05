@@ -28,6 +28,21 @@ A trade is counted only if it trips **2 or more** of these.
   the committee→sector mapping. Reasonable changes to that map move scores
   materially. Treat the figure as a lens, not a measurement.
 
+## Measured on real data (June 2026, ~187 trades)
+
+We checked how often each flag fires, to see whether it carries real signal:
+
+- `earnings_timing` fired on **16.6%** of trades — essentially identical to the
+  **~15.5% expected by pure chance** (a 14-day window inside a ~90-day earnings
+  quarter). **On this sample it shows no detectable signal**; it is close to
+  noise. So a "suspicious" trade is largely "committee overlap + a coin flip."
+  Weight the suspicion score accordingly — and prefer the late-filing signal.
+- `committee_overlap` fired on 12.8% (it discriminates, after the map was
+  tightened), `leverage` on 2.1% (rare but objective).
+- Only ~4% of trades trip the 2-flag bar; none trip all three.
+
+This is exactly why the score is a lens, not a measurement.
+
 ## Known limitations
 
 - Disclosures are delayed up to **45 days** (STOCK Act) — never real-time.

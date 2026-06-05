@@ -83,7 +83,9 @@ def flag_trade(
         if sec and sec in member_sectors:
             flags.append("committee_overlap")
 
-    # F2 earnings timing: trade lands within `window` days *before* an earnings date
+    # F2 earnings timing: trade lands within `window` days *before* an earnings date.
+    # NOTE: measured at ~16.6% on real data vs ~15.5% expected by chance — i.e.
+    # near-zero lift as written (no direction/magnitude check). See DISCLAIMER.md.
     if trade.ticker and trade.transaction_date:
         window = config.earnings_window_days
         for ed in earnings_dates(trade.ticker):
