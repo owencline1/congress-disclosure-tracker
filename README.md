@@ -1,18 +1,28 @@
-# congress-suspicious-mcp
+# congress-disclosure-tracker
 
-An MCP server (and CLI) that scores members of Congress by the **share of their
-disclosed stock trades that match red-flag patterns**.
+A learning project that tracks U.S. congressional stock-trade disclosures and
+exposes them through an **MCP server** and a **CLI**. It does two things:
 
-> ⚠️ **Read [DISCLAIMER.md](DISCLAIMER.md) first.** The score is the fraction of
-> a member's trades that trip mechanical red-flag rules — **not** a probability
-> that anyone committed a crime. Insider trading is a legal finding that
-> disclosure data cannot establish. Outputs mean "trades worth a closer look,"
-> nothing more.
+1. **Disclosure & late-filing tracking (the reliable part).** Pulls members'
+   trades and surfaces objective **STOCK Act late filings** — a filing is
+   provably late (>45 days) or it isn't.
+2. **Experimental anomaly flags (the honest-but-weak part).** A heuristic
+   "suspicion" score over committee-sector overlap, earnings timing, and
+   options use. I **measured this against chance and it barely beats it** — the
+   earnings flag is statistically noise. It's kept as a transparent experiment,
+   not a finding.
 
-## How a trade gets flagged
+> ⚠️ **This is not an insider-trading detector.** Insider trading is a *legal*
+> finding requiring proof of trading on material non-public information —
+> something disclosure data cannot establish. The "suspicion" score is the
+> share of trades tripping mechanical rules, nothing more. **Read
+> [DISCLAIMER.md](DISCLAIMER.md)** for the measured limitations before trusting
+> any number here.
 
-A trade is **suspicious** only if it trips **2 or more** of these (one flag
-alone is too noisy):
+## The experimental flags
+
+A trade is "flagged" only if it trips **2 or more** of these (one alone is too
+noisy — and see DISCLAIMER.md for how little signal these carry):
 
 | Flag | Meaning |
 |------|---------|
