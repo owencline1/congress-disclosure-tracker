@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install test deps
+        run: python -m pip install pytest
+      # Only the offline scoring core is tested in CI — the live FMP/yfinance
+      # paths need network + an API key and are intentionally excluded.
+      - name: Run offline tests
+        run: python -m pytest tests/test_scorer.py -q
